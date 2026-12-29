@@ -1,4 +1,4 @@
-import React, { CSSProperties, FunctionComponent, useEffect, useMemo, useRef } from "react";
+import React, { CSSProperties, FunctionComponent, Ref, useEffect, useMemo, useRef } from "react";
 import { v4 as uuid4 } from "uuid";
 import { findStack, useStoreActions, useStoreState } from "../model";
 import Card from "../card";
@@ -81,7 +81,7 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
 
   return (
     <div ref={animationRef}>
-      <div className="stack" ref={dropRef}>
+      <div className="stack" ref={dropRef as unknown as Ref<HTMLDivElement>}>
         <div className="empty" />
         {cardsInStack?.length && spread ? (
           cardsInStack.map((card, index) => (

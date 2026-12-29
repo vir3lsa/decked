@@ -1,4 +1,4 @@
-import React, { CSSProperties, FunctionComponent, memo, useEffect, useMemo, useRef, useState } from "react";
+import React, { CSSProperties, FunctionComponent, memo, Ref, useEffect, useMemo, useRef, useState } from "react";
 import { DragSourceMonitor, useDrag } from "react-dnd";
 import { getEmptyImage } from "react-dnd-html5-backend";
 import deckImage from "../../assets/Macrovector/deck.jpg";
@@ -94,7 +94,7 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, canDrag }) => {
   });
 
   return (
-    <div style={boxStyle} className={`nudgeBox ${ableToDrag() ? "draggable" : ""}`} ref={dragRef} onClick={handleClick}>
+    <div style={boxStyle} className={`nudgeBox ${ableToDrag() ? "draggable" : ""}`} ref={dragRef as unknown as Ref<HTMLDivElement>} onClick={handleClick}>
       <div style={style} className="card" role="img" ref={animationRef} />
     </div>
   );

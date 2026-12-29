@@ -6,7 +6,9 @@
     "jsx": "react", // use typescript to transpile jsx to js
     "target": "es5", // specify ECMAScript target version
     "allowJs": false, // don't allow a partial TypeScript and JavaScript codebase
-    "moduleResolution": "node",
+    "module": "esnext",
+    "moduleResolution": "bundler", // needed to resolve the Storybook types used by stories
+    "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
     "lib": ["ES6", "DOM"],
     "downlevelIteration": true,

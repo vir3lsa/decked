@@ -44,6 +44,10 @@ const AnimationLayer: FunctionComponent = () => {
           (slidingCards[0].position?.y || 0);
       }
 
+      // Make the browser compute the starting style before we change it. Without this the two styles can be applied
+      // together, in which case nothing transitions, onTransitionEnd never fires and the game locks up.
+      ref.current?.getBoundingClientRect();
+
       setStyle({
         transition: `transform ${slideTime}ms ease`,
         left: `${slidingCards[0].position?.x || 0}px`,

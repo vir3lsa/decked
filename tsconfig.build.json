@@ -1,0 +1,9 @@
+// Emits lib/ as CommonJS. Stories are type-checked by tsconfig.json but not emitted.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node"
+  },
+  "exclude": ["./src/**/*.stories.tsx"]
+}

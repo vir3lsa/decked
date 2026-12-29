@@ -3,3 +3,4 @@ stories
 .DS_Store
 lib
 dist
+storybook-static
