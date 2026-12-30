@@ -9,7 +9,6 @@ body {
 .bottomRow {
   display: grid;
   grid-template-columns: 128px 128px 128px 128px 128px 128px 128px 128px;
-  grid-template-rows: 250px;
   grid-gap: 22px;
 }
 

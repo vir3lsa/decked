@@ -10,7 +10,8 @@
     "build-storybook": "storybook build",
     "build:emscell": "webpack --config 'games/emscell/webpack.config.js'",
     "copy-files": "copyfiles -u 1 src/**/*.css lib/",
-    "start:emscell": "http-server games/emscell/dist/"
+    "start:emscell": "http-server games/emscell/dist/",
+    "all:emscell": "npm run build; npm run build:emscell; npm run start:emscell"
   },
   "keywords": [
     "cards",

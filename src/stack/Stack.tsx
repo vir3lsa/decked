@@ -1,4 +1,4 @@
-import React, { CSSProperties, FunctionComponent, Ref, useEffect, useMemo, useRef, useState } from "react";
+import React, { FunctionComponent, Ref, useEffect, useRef } from "react";
 import { v4 as uuid4 } from "uuid";
 import { findStack, useStoreActions, useStoreState } from "../model";
 import Card from "../card";
@@ -35,7 +35,6 @@ const createDeck = () => {
 };
 
 const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false, canDrag = true, canDrop = true }) => {
-  const [style, setStyle] = useState<CSSProperties>({});
   const cards = useStoreState((state) => state.cards);
   const cardStacks = useStoreState((state) => state.cardStacks);
   const cardsInStack = useStoreState((state) => state.cardStacks[name]?.cards);
@@ -46,6 +45,8 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
   const canDropFunc = typeof canDrop === "function" ? canDrop : () => canDrop;
 
   const topCard = cardsInStack?.[cardsInStack.length - 1];
+  // Cards are absolutely positioned, so pad the stack to make room for those spread below the first one.
+  const spreadHeight = spread ? Math.max((cardsInStack?.length ?? 0) - 1, 0) * SPREAD_FACTOR : 0;
 
   useEffect(() => {
     if (!cardsInStack && animationRef.current) {
@@ -65,7 +66,7 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
     // Update model with initial contents
   }, [name, initialContents]);
 
-  const [, dropRef] = useDrop(
+  const [{ isDropTarget }, dropRef] = useDrop(
     () => ({
       accept: ItemTypes.CARD,
       drop: (card) => {
@@ -76,18 +77,20 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
       canDrop: (card) => {
         return canDrop ? canDropFunc(cards, cardStacks, name, card as ICard) : true;
       },
-      hover(_, monitor) {
-        if (monitor.canDrop()) {
-          setStyle({});
-        }
-      },
+      collect: (monitor) => ({
+        isDropTarget: monitor.isOver() && monitor.canDrop(),
+      }),
     }),
     [name, canDrop, cardStacks],
   );
 
   return (
     <div ref={animationRef}>
-      <div style={style} className="stack" ref={dropRef as unknown as Ref<HTMLDivElement>}>
+      <div
+        style={{ paddingBottom: spreadHeight }}
+        className={isDropTarget && !spread ? "stack dropTarget" : "stack"}
+        ref={dropRef as unknown as Ref<HTMLDivElement>}
+      >
         <div className="empty" />
         {cardsInStack?.length && spread ? (
           cardsInStack.map((card, index) => (
@@ -96,6 +99,7 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
               id={card}
               top={`${index * SPREAD_FACTOR}px`}
               stack={name}
+              isDropTarget={isDropTarget && index === cardsInStack.length - 1}
               canDrag={(card) => {
                 return canDrag ? canDragFunc(cards, cardStacks, name, card) : true;
               }}

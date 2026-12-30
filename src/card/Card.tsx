@@ -17,11 +17,12 @@ interface Props {
   top?: string;
   stack?: string;
   stackDragging?: boolean;
+  isDropTarget?: boolean;
   canDrag?: (card: ICard) => boolean;
 }
 
 // TODO prevent canDrag being different every time so memo() will work.
-const Card: FunctionComponent<Props> = ({ id, top, stack, canDrag }) => {
+const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag }) => {
   const [style, setStyle] = useState(cardStyle);
   const [boxStyle, setBoxStyle] = useState<CSSProperties>({});
   const card = useStoreState((state) => state.cards[id]);
@@ -33,8 +34,8 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, canDrag }) => {
   const { suit, rank, isDragging: stackDragging } = card;
 
   const ableToDrag = useMemo(
-    () => () => canDrag ? canDrag(card) && !animating : !animating,
-    [id, suit, rank, canDrag, animating]
+    () => () => (canDrag ? canDrag(card) && !animating : !animating),
+    [id, suit, rank, canDrag, animating],
   );
 
   const [{ isDragging }, dragRef, previewRef] = useDrag(
@@ -43,10 +44,10 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, canDrag }) => {
       item: () => card,
       canDrag: ableToDrag,
       collect: (monitor: DragSourceMonitor) => ({
-        isDragging: monitor.isDragging()
-      })
+        isDragging: monitor.isDragging(),
+      }),
     }),
-    [id, suit, rank, ableToDrag]
+    [id, suit, rank, ableToDrag],
   );
 
   useEffect(() => {
@@ -78,7 +79,7 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, canDrag }) => {
       backgroundImage: `url(${deckImage})`,
       backgroundPosition: `${positionMap[suit][rank].x}px ${positionMap[suit][rank].y}px`,
       backgroundSize: `${positionMap[suit][rank].size || 1480}px auto`,
-      opacity: isDragging || stackDragging ? 0 : 1
+      opacity: isDragging || stackDragging ? 0 : 1,
     });
   }, [suit, rank, isDragging, stackDragging]);
 
@@ -94,8 +95,13 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, canDrag }) => {
   });
 
   return (
-    <div style={boxStyle} className={`nudgeBox ${ableToDrag() ? "draggable" : ""}`} ref={dragRef as unknown as Ref<HTMLDivElement>} onClick={handleClick}>
-      <div style={style} className="card" role="img" ref={animationRef} />
+    <div
+      style={boxStyle}
+      className={`nudgeBox ${ableToDrag() ? "draggable" : ""}`}
+      ref={dragRef as unknown as Ref<HTMLDivElement>}
+      onClick={handleClick}
+    >
+      <div style={style} className={`card ${isDropTarget ? "dropTarget" : ""}`} role="img" ref={animationRef} />
     </div>
   );
 };
