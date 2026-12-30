@@ -104,3 +104,6 @@ interface PositionMap {
   diamonds: SuitMap;
   clubs: SuitMap;
 }
+
+// Lets TypeScript accept side-effect imports such as `import "./Card.css"`
+declare module "*.css";

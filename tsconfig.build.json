@@ -3,7 +3,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "module": "commonjs",
-    "moduleResolution": "node"
+    "rootDir": "./src",
+    "moduleResolution": "bundler"
   },
   "exclude": ["./src/**/*.stories.tsx"]
 }

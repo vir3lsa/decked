@@ -4,14 +4,13 @@
     "sourceMap": true, // allow sourcemap support
     "strictNullChecks": true, // enable strict null checks as a best practice
     "jsx": "react", // use typescript to transpile jsx to js
-    "target": "es5", // specify ECMAScript target version
+    "target": "es2017", // specify ECMAScript target version
     "allowJs": false, // don't allow a partial TypeScript and JavaScript codebase
     "module": "esnext",
     "moduleResolution": "bundler", // needed to resolve the Storybook types used by stories
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
-    "lib": ["ES6", "DOM"],
-    "downlevelIteration": true,
+    "lib": ["ES2017", "DOM"],
     "esModuleInterop": true,
     "strict": true,
     "noEmitOnError": false
