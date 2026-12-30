@@ -12,6 +12,13 @@ const meta = {
   title: "Decked/Card",
   component: Card,
   tags: ["autodocs"],
+  // A Card only renders a card that is already in the store.
+  beforeEach: () => {
+    store.getActions().addStack({
+      stack: { name: "card", cards: ["1"], position: { x: 0, y: 0 }, spread: false },
+      cards: [{ id: "1", suit: "spades", rank: 1, colour: "black" }]
+    });
+  },
   decorators: [
     (Story) => (
       <StoreProvider store={store}>

@@ -64,6 +64,7 @@ export interface StoreModel {
   setSlide: Action<StoreModel, SlidePayload>;
   setOnSlideEnd: Action<StoreModel, VoidCallback>;
   setAnimating: Action<StoreModel, boolean>;
+  clearStore: Action<StoreModel>;
 }
 
 export const findStack = (cardStacks: CardStacks, cardId: string): [IStack, number] => {
@@ -89,7 +90,8 @@ export const findStack = (cardStacks: CardStacks, cardId: string): [IStack, numb
   return [fromStack, fromIndex];
 };
 
-export const store = createStore<StoreModel>({
+// A function so that every reset gets fresh objects.
+const initialState = () => ({
   cards: {},
   cardStacks: {},
   initialCardStacks: {},
@@ -98,7 +100,11 @@ export const store = createStore<StoreModel>({
   history: [],
   compareMoveStacks: () => 0,
   animating: false,
-  slidingCards: [],
+  slidingCards: []
+});
+
+export const store = createStore<StoreModel>({
+  ...initialState(),
   slidingCardObjs: computed((state) => state.slidingCards.map((card) => state.cards[card])),
   addStack: action((state, { stack, cards }) => {
     state.cardStacks[stack.name] = stack;
@@ -336,6 +342,19 @@ export const store = createStore<StoreModel>({
   }),
   setWin: action((state, win) => {
     state.win = win;
+  }),
+  // Forgets everything about the current game, including the callbacks registered by the Playmat.
+  clearStore: action((state) => {
+    Object.assign(state, initialState(), {
+      isWin: undefined,
+      onMove: undefined,
+      onUndo: undefined,
+      dragMultiple: undefined,
+      slidingToStack: undefined,
+      slideType: undefined,
+      onSlideStart: undefined,
+      onSlideEnd: undefined
+    });
   })
 });
 

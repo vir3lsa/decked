@@ -12,6 +12,8 @@ const meta = {
   title: "Decked/Stack",
   component: Stack,
   tags: ["autodocs"],
+  // Docs pages show several stories at once, and the first one twice. Give each its own frame, and so its own store.
+  parameters: { docs: { story: { inline: false, iframeHeight: "300px" } } },
   decorators: [
     (Story) => (
       <StoreProvider store={store}>
