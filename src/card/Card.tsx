@@ -27,8 +27,10 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
   const [boxStyle, setBoxStyle] = useState<CSSProperties>({});
   const card = useStoreState((state) => state.cards[id]);
   const animating = useStoreState((state) => state.animating);
+  const isSliding = useStoreState((state) => state.slidingCards.includes(id));
   const clickMove = useStoreActions((store) => store.clickMove);
   const setDragging = useStoreActions((store) => store.setDragging);
+  const dropCard = useStoreActions((store) => store.dropCard);
   const recordPosition = useStoreActions((store) => store.recordPosition);
   const animationRef = useRef<HTMLDivElement>(null);
   const { suit, rank, isDragging: stackDragging } = card;
@@ -43,11 +45,25 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
       type: ItemTypes.CARD,
       item: () => card,
       canDrag: ableToDrag,
+      end: (_, monitor: DragSourceMonitor) => {
+        const result = monitor.getDropResult<DropResult>();
+        // There's no result if the drag was cancelled or the card was let go outside of every drop target.
+        const offset = result?.offset ?? monitor.getSourceClientOffset();
+
+        // Slide from where the card was let go to wherever it belongs.
+        if (stack && offset) {
+          dropCard({
+            cardId: id,
+            toStack: result?.toStack,
+            from: { x: offset.x + window.scrollX, y: offset.y + window.scrollY }
+          });
+        }
+      },
       collect: (monitor: DragSourceMonitor) => ({
         isDragging: monitor.isDragging(),
       }),
     }),
-    [id, suit, rank, ableToDrag],
+    [id, suit, rank, stack, ableToDrag],
   );
 
   useEffect(() => {
@@ -79,9 +95,11 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
       backgroundImage: `url(${deckImage})`,
       backgroundPosition: `${positionMap[suit][rank].x}px ${positionMap[suit][rank].y}px`,
       backgroundSize: `${positionMap[suit][rank].size || 1480}px auto`,
-      opacity: isDragging || stackDragging ? 0 : 1,
     });
-  }, [suit, rank, isDragging, stackDragging]);
+  }, [suit, rank]);
+
+  // Worked out during render so that the card reappears in the same frame that the preview of it disappears.
+  const opacity = isDragging || stackDragging || isSliding ? 0 : 1;
 
   useEffect(() => {
     setBoxStyle({ top });
@@ -101,7 +119,12 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
       ref={dragRef as unknown as Ref<HTMLDivElement>}
       onClick={handleClick}
     >
-      <div style={style} className={`card ${isDropTarget ? "dropTarget" : ""}`} role="img" ref={animationRef} />
+      <div
+        style={{ ...style, opacity }}
+        className={`card ${isDropTarget ? "dropTarget" : ""}`}
+        role="img"
+        ref={animationRef}
+      />
     </div>
   );
 };

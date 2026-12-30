@@ -10,7 +10,7 @@ import {
   Thunk,
   ThunkCreator
 } from "easy-peasy";
-import { ON_MOVE_DELAY_MILLIS } from "../common/constants";
+import { ON_MOVE_DELAY_MILLIS, SPREAD_FACTOR } from "../common/constants";
 
 export type MoveCardThunk = ThunkCreator<MoveCardThunkPayload>;
 export type UndoThunk = ThunkCreator;
@@ -39,6 +39,7 @@ export interface StoreModel {
   slidingCards: string[];
   slidingToStack?: IStack;
   slideType?: SlideType;
+  slideFrom?: Position;
   animating: boolean;
   onSlideStart?: VoidCallback;
   onSlideEnd?: VoidCallback;
@@ -53,6 +54,7 @@ export interface StoreModel {
   undo: Action<StoreModel>;
   undoThunk: Thunk<StoreModel>;
   clickMove: Thunk<StoreModel, string>;
+  dropCard: Thunk<StoreModel, DropCardPayload>;
   setCompareMoveStacks: Action<StoreModel, StackMoveComparator>;
   setOnMove: Action<StoreModel, OnMove>;
   setOnUndo: Action<StoreModel, OnUndo>;
@@ -88,6 +90,14 @@ export const findStack = (cardStacks: CardStacks, cardId: string): [IStack, numb
   }
 
   return [fromStack, fromIndex];
+};
+
+// Where a sliding card ends up: its own place if it's already in the stack, otherwise the next free one.
+export const getSlideTarget = (stack: IStack, cardId: string): Position => {
+  const indexOfCard = stack.cards.indexOf(cardId);
+  const index = indexOfCard > -1 ? indexOfCard : stack.cards.length;
+
+  return { x: stack.position.x, y: stack.position.y + (stack.spread ? index * SPREAD_FACTOR : 0) };
 };
 
 // A function so that every reset gets fresh objects.
@@ -262,6 +272,37 @@ export const store = createStore<StoreModel>({
       onSlideStart: () => actions.moveCardThunk({ cards, toStack: toStack.name })
     });
   }),
+  dropCard: thunk((actions, { cardId, toStack, from }, helpers) => {
+    const state = helpers.getState();
+    const [fromStack, fromIndex] = findStack(state.cardStacks, cardId);
+    const cards = fromStack.cards.slice(fromIndex); // Cards to top of stack.
+    // Dropping a card nowhere, or back on its own stack, isn't a move.
+    const isMove = !!toStack && toStack !== fromStack.name;
+    const destination = isMove ? state.cardStacks[toStack] : fromStack;
+    const move = () => actions.moveCardThunk({ cards, toStack: destination.name });
+    const target = getSlideTarget(destination, cardId);
+
+    if (from.x === target.x && from.y === target.y) {
+      // There's nowhere to slide, and without a transition onSlideEnd would never be called.
+      if (isMove) {
+        move();
+      }
+      return;
+    }
+
+    actions.setSlide({
+      animating: true,
+      slidingCards: cards,
+      slidingToStack: destination,
+      slideType: "slow",
+      slideFrom: from,
+      onSlideStart: isMove ? move : undefined,
+      // moveCardThunk replaces this with its own handler, so it's only needed when nothing moves.
+      onSlideEnd: isMove
+        ? undefined
+        : () => actions.setSlide({ animating: false, slidingCards: [], slidingToStack: undefined })
+    });
+  }),
   setCompareMoveStacks: action((state, compareMoveStacks) => {
     state.compareMoveStacks = compareMoveStacks;
   }),
@@ -326,13 +367,14 @@ export const store = createStore<StoreModel>({
       card.position.y = payload.position.y;
     }
   }),
-  setSlide: action((state, { animating, slidingCards, slidingToStack, slideType, onSlideStart, onSlideEnd }) => {
-    state.animating = animating;
-    state.slidingCards = slidingCards;
-    state.slidingToStack = slidingToStack;
-    state.slideType = slideType;
-    state.onSlideStart = onSlideStart;
-    state.onSlideEnd = onSlideEnd;
+  setSlide: action((state, payload) => {
+    state.animating = payload.animating;
+    state.slidingCards = payload.slidingCards;
+    state.slidingToStack = payload.slidingToStack;
+    state.slideType = payload.slideType;
+    state.slideFrom = payload.slideFrom;
+    state.onSlideStart = payload.onSlideStart;
+    state.onSlideEnd = payload.onSlideEnd;
   }),
   setOnSlideEnd: action((state, onSlideEnd) => {
     state.onSlideEnd = onSlideEnd;
@@ -352,6 +394,7 @@ export const store = createStore<StoreModel>({
       dragMultiple: undefined,
       slidingToStack: undefined,
       slideType: undefined,
+      slideFrom: undefined,
       onSlideStart: undefined,
       onSlideEnd: undefined
     });

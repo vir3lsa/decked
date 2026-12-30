@@ -1,6 +1,6 @@
 import React, { FunctionComponent, Ref, useEffect, useRef } from "react";
 import { v4 as uuid4 } from "uuid";
-import { findStack, useStoreActions, useStoreState } from "../model";
+import { useStoreActions, useStoreState } from "../model";
 import Card from "../card";
 import { useDrop } from "react-dnd";
 import ItemTypes from "../dnd";
@@ -39,7 +39,6 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
   const cardStacks = useStoreState((state) => state.cardStacks);
   const cardsInStack = useStoreState((state) => state.cardStacks[name]?.cards);
   const addStack = useStoreActions((state) => state.addStack);
-  const moveCardThunk = useStoreActions((state) => state.moveCardThunk);
   const animationRef = useRef<HTMLDivElement>(null);
   const canDragFunc = typeof canDrag === "function" ? canDrag : () => canDrag;
   const canDropFunc = typeof canDrop === "function" ? canDrop : () => canDrop;
@@ -69,11 +68,8 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
   const [{ isDropTarget }, dropRef] = useDrop(
     () => ({
       accept: ItemTypes.CARD,
-      drop: (card) => {
-        const [stack, index] = findStack(cardStacks, (card as ICard).id);
-        const cards = stack.cards.slice(index); // Cards to top of stack.
-        moveCardThunk({ cards, toStack: name });
-      },
+      // The dragged card makes the move once it knows where it was dropped.
+      drop: (_, monitor): DropResult => ({ toStack: name, offset: monitor.getSourceClientOffset() }),
       canDrop: (card) => {
         return canDrop ? canDropFunc(cards, cardStacks, name, card as ICard) : true;
       },

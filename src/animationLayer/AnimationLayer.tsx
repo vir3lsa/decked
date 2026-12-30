@@ -1,31 +1,39 @@
-import React, { CSSProperties, FunctionComponent, TransitionEvent, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  CSSProperties,
+  FunctionComponent,
+  TransitionEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import { DragPreview } from "../card";
-import { SLIDE_FAST_MILLIS, SLIDE_MILLIS, SPREAD_FACTOR } from "../common/constants";
-import { useStoreState } from "../model";
+import { SLIDE_FAST_MILLIS, SLIDE_MILLIS } from "../common/constants";
+import { getSlideTarget, useStoreState } from "../model";
 import "./AnimationLayer.css";
 
 const AnimationLayer: FunctionComponent = () => {
   const slidingCards = useStoreState((state) => state.slidingCardObjs);
   const slidingToStack = useStoreState((state) => state.slidingToStack);
   const slideType = useStoreState((state) => state.slideType);
+  const slideFrom = useStoreState((state) => state.slideFrom);
   const onSlideStart = useStoreState((state) => state.onSlideStart);
   const onSlideEnd = useStoreState((state) => state.onSlideEnd);
   const [style, setStyle] = useState<CSSProperties>({});
   const [trigger, setTrigger] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
-  const toCards = slidingToStack?.cards;
   const slideTime = slideType === "fast" ? SLIDE_FAST_MILLIS : SLIDE_MILLIS;
 
-  let x = 0;
-  let y = 0;
+  const start = slideFrom ?? slidingCards[0]?.position ?? { x: 0, y: 0 };
 
-  useEffect(() => {
+  // Layout effects, so that the cards are never painted before they've been positioned.
+  useLayoutEffect(() => {
     setStyle(
       slidingCards.length
         ? {
             transition: `transform ${slideTime}ms ease`,
-            left: `${slidingCards[0].position?.x || 0}px`,
-            top: `${slidingCards[0].position?.y || 0}px`,
+            left: `${start.x}px`,
+            top: `${start.y}px`,
             transform: "translate(0, 0)"
           }
         : {}
@@ -34,15 +42,9 @@ const AnimationLayer: FunctionComponent = () => {
     setTrigger(!trigger);
   }, [slidingCards.reduce((acc, card) => acc + card.id, "")]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (slidingCards.length) {
-      if (slidingToStack && toCards) {
-        x = slidingToStack.position.x - (slidingCards[0].position?.x || 0);
-        y =
-          slidingToStack.position.y +
-          (slidingToStack.spread ? toCards.length * SPREAD_FACTOR : 0) -
-          (slidingCards[0].position?.y || 0);
-      }
+      const target = slidingToStack ? getSlideTarget(slidingToStack, slidingCards[0].id) : start;
 
       // Make the browser compute the starting style before we change it. Without this the two styles can be applied
       // together, in which case nothing transitions, onTransitionEnd never fires and the game locks up.
@@ -50,9 +52,9 @@ const AnimationLayer: FunctionComponent = () => {
 
       setStyle({
         transition: `transform ${slideTime}ms ease`,
-        left: `${slidingCards[0].position?.x || 0}px`,
-        top: `${slidingCards[0].position?.y || 0}px`,
-        transform: `translate(${x}px, ${y}px)`
+        left: `${start.x}px`,
+        top: `${start.y}px`,
+        transform: `translate(${target.x - start.x}px, ${target.y - start.y}px)`
       });
 
       onSlideStart?.();

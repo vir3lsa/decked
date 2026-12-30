@@ -1,6 +1,6 @@
 import { StoreProvider, ThunkCreator } from "easy-peasy";
-import React, { FunctionComponent, ReactNode, useEffect, useState } from "react";
-import { DndProvider } from "react-dnd";
+import React, { FunctionComponent, ReactNode, Ref, useEffect, useState } from "react";
+import { DndProvider, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import AnimationLayer from "../animationLayer";
 import {
@@ -11,6 +11,7 @@ import {
   undoKeys,
   zerothCompliments
 } from "../common/constants";
+import ItemTypes from "../dnd";
 import DragLayer from "../dragLayer";
 import { OnMove, OnUndo, store, useStoreActions, useStoreState } from "../model/storeModel";
 import "./Playmat.css";
@@ -62,6 +63,18 @@ const PlaymatInner: FunctionComponent<Props> = ({
   const [complimentOne, setComplimentOne] = useState<string>();
   const [complimentTwo, setComplimentTwo] = useState<string>();
   const [playAgainLabel, setPlayAgainLabel] = useState<string>();
+
+  // Accept drops anywhere on the page. Otherwise the browser delays the end of a rejected drag to animate its own
+  // snap-back, leaving the card hanging before it can slide home.
+  const [, pageDropRef] = useDrop(
+    () => ({
+      accept: ItemTypes.CARD,
+      // Leave the result alone if a stack has already taken the card.
+      drop: (_, monitor): DropResult | undefined =>
+        monitor.didDrop() ? undefined : { offset: monitor.getSourceClientOffset() }
+    }),
+    []
+  );
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
@@ -137,7 +150,7 @@ const PlaymatInner: FunctionComponent<Props> = ({
   };
 
   return (
-    <div className="page">
+    <div className="page" ref={pageDropRef as unknown as Ref<HTMLDivElement>}>
       <div className="buttonBar">
         {confirmationDisplayed && (
           <>

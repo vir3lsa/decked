@@ -68,8 +68,24 @@ interface SlidePayload {
   slidingCards: string[];
   slidingToStack?: IStack;
   slideType?: SlideType;
+  // Where the slide starts from, if it isn't where the first card was last seen.
+  slideFrom?: Position;
   onSlideStart?: VoidCallback;
   onSlideEnd?: VoidCallback;
+}
+
+// What drop targets tell the dragged card about where it was let go.
+interface DropResult {
+  toStack?: string;
+  // Has to be read while dropping: react-dnd forgets the drag offsets as soon as a drop has been made.
+  offset: Position | null;
+}
+
+interface DropCardPayload {
+  cardId: string;
+  // Undefined if the card wasn't dropped on a stack that accepts it.
+  toStack?: string;
+  from: Position;
 }
 
 interface AddCardsToStackPayload {

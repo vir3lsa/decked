@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-webpack5";
 import { StoreProvider } from "easy-peasy";
 
 import Stack from "./Stack";
+import AnimationLayer from "../animationLayer";
 import { store } from "../model/storeModel";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
@@ -19,6 +20,7 @@ const meta = {
       <StoreProvider store={store}>
         <DndProvider backend={HTML5Backend}>
           <Story />
+          <AnimationLayer />
         </DndProvider>
       </StoreProvider>
     )

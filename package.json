@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "jest",
+    "test:e2e": "playwright test",
     "storybook": "storybook dev -p 6006",
     "build": "tsc --noEmit && tsc -p tsconfig.build.json && npm run copy-files",
     "build-storybook": "storybook build",
@@ -25,6 +26,7 @@
     "@babel/preset-env": "^7.29.7",
     "@babel/preset-react": "^7.29.7",
     "@babel/preset-typescript": "^7.29.7",
+    "@playwright/test": "^1.66.1",
     "@storybook/addon-docs": "^11.1.2",
     "@storybook/addon-links": "^11.1.2",
     "@storybook/addon-webpack5-compiler-babel": "^4.0.1",

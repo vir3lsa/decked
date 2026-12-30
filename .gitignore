@@ -4,3 +4,4 @@ stories
 lib
 dist
 storybook-static
+test-results
