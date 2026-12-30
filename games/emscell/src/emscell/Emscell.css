@@ -8,20 +8,23 @@ body {
 
 .bottomRow {
   display: grid;
-  grid-template-columns: 150px 150px 150px 150px 150px 150px 150px 150px;
+  grid-template-columns: 128px 128px 128px 128px 128px 128px 128px 128px;
   grid-template-rows: 250px;
+  grid-gap: 22px;
 }
 
 .spaces {
   display: grid;
-  grid-template-columns: 150px 150px 150px 150px;
-  grid-template-rows: 250px
+  grid-template-columns: 128px 128px 128px 128px;
+  grid-template-rows: 250px;
+  grid-gap: 22px;
 }
 
 .suits {
   display: grid;
-  grid-template-columns: 150px 150px 150px 150px;
+  grid-template-columns: 128px 128px 128px 128px;
   grid-template-rows: 250px;
+  grid-gap: 22px;
   margin-left: 50px;
 }
 

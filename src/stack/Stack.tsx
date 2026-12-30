@@ -1,4 +1,4 @@
-import React, { CSSProperties, FunctionComponent, Ref, useEffect, useMemo, useRef } from "react";
+import React, { CSSProperties, FunctionComponent, Ref, useEffect, useMemo, useRef, useState } from "react";
 import { v4 as uuid4 } from "uuid";
 import { findStack, useStoreActions, useStoreState } from "../model";
 import Card from "../card";
@@ -19,7 +19,7 @@ const suitsAndColours: SuitAndColour[] = [
   ["hearts", "red"],
   ["spades", "black"],
   ["diamonds", "red"],
-  ["clubs", "black"]
+  ["clubs", "black"],
 ];
 const ranks: Rank[] = Array.from(Array(13)).map((_, rank) => (rank + 1) as Rank);
 
@@ -35,6 +35,7 @@ const createDeck = () => {
 };
 
 const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false, canDrag = true, canDrop = true }) => {
+  const [style, setStyle] = useState<CSSProperties>({});
   const cards = useStoreState((state) => state.cards);
   const cardStacks = useStoreState((state) => state.cardStacks);
   const cardsInStack = useStoreState((state) => state.cardStacks[name]?.cards);
@@ -56,9 +57,9 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
           cards: cards.map((card) => card.id),
           canDrop: canDropFunc,
           position: { x: rect.left, y: rect.top },
-          spread
+          spread,
         },
-        cards
+        cards,
       });
     }
     // Update model with initial contents
@@ -74,14 +75,19 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
       },
       canDrop: (card) => {
         return canDrop ? canDropFunc(cards, cardStacks, name, card as ICard) : true;
-      }
+      },
+      hover(_, monitor) {
+        if (monitor.canDrop()) {
+          setStyle({});
+        }
+      },
     }),
-    [name, canDrop, cardStacks]
+    [name, canDrop, cardStacks],
   );
 
   return (
     <div ref={animationRef}>
-      <div className="stack" ref={dropRef as unknown as Ref<HTMLDivElement>}>
+      <div style={style} className="stack" ref={dropRef as unknown as Ref<HTMLDivElement>}>
         <div className="empty" />
         {cardsInStack?.length && spread ? (
           cardsInStack.map((card, index) => (
