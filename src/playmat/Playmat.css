@@ -39,7 +39,7 @@ html {
 .button:disabled {
   background: linear-gradient(rgb(127, 127, 127), rgb(160, 160, 160));
   color: black;
-  filter: brightness(100%);
+  filter: none;
 }
 
 .congrats {

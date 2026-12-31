@@ -112,6 +112,21 @@ test("slides a dropped card to a free cell, and the move can be undone", async (
   await expect.poll(async () => contents(await readBoard(page))).toEqual(contents(board));
 });
 
+// The first move enables the undo button. Anything transitioning alongside the card can make the slide judder.
+test("enables the undo button without a transition on the first move", async ({ page }) => {
+  const board = await deal(page);
+  await undoButton(page).evaluate((button) => {
+    window.buttonTransitions = [];
+    button.addEventListener("transitionrun", (event) => window.buttonTransitions.push(event.propertyName));
+  });
+
+  await drag(page, top(board[COL]), over(board[SPACE]));
+  await finishSlides(page);
+
+  await expect(undoButton(page)).toBeEnabled();
+  expect(await page.evaluate(() => window.buttonTransitions)).toEqual([]);
+});
+
 const rejectedDrops = {
   "on a stack that won't accept it": (board) => over(board[SUIT + 3]),
   "on empty page space": () => ({ x: 1300, y: 800 }),
