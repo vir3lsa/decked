@@ -1,6 +1,7 @@
+import { act, fireEvent } from "@testing-library/react";
 import React from "react";
 import { card, renderedName } from "../../test/cards";
-import { startDrag } from "../../test/dnd";
+import { createDataTransfer, startDrag } from "../../test/dnd";
 import { addStack, renderWithProviders } from "../../test/render";
 import { store } from "../model/storeModel";
 import Stack from "../stack";
@@ -43,6 +44,30 @@ describe("DragLayer", () => {
     startDrag(queen);
 
     expect(previewCards()).toEqual(["QS"]);
+  });
+
+  it("ignores selected text being dragged", () => {
+    renderLayer();
+
+    const drag = startDrag(document.body, undefined, ["text/plain"]);
+
+    expect(preview()).toBeNull();
+    // These drags aren't ended by "dragend", only by dropping.
+    drag.drop(document.body);
+  });
+
+  it("ignores something being dragged in from outside the page", () => {
+    renderLayer();
+
+    const dataTransfer = createDataTransfer(["Files"]);
+
+    fireEvent.dragEnter(document.body, { dataTransfer });
+
+    expect(preview()).toBeNull();
+
+    // Drag back out again, so that the drag doesn't carry on into the next test.
+    fireEvent.dragLeave(document.body, { dataTransfer });
+    act(() => void jest.runOnlyPendingTimers());
   });
 
   it("follows the pointer", () => {

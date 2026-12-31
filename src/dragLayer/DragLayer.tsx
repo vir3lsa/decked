@@ -25,15 +25,6 @@ function getItemStyles(initialOffset: XYCoord | null, currentOffset: XYCoord | n
   };
 }
 
-function renderItems(cards: ICard[], itemType: any) {
-  switch (itemType) {
-    case ItemTypes.CARD:
-      return <DragPreview cards={cards} />;
-    default:
-      return null;
-  }
-}
-
 const DragLayer: FunctionComponent<Props> = ({ dragMultiple = true }) => {
   const { itemType, isDragging, item, initialOffset, currentOffset } = useDragLayer((monitor) => ({
     item: monitor.getItem(),
@@ -45,20 +36,23 @@ const DragLayer: FunctionComponent<Props> = ({ dragMultiple = true }) => {
 
   const cardMap = useStoreState((store) => store.cards);
   const cardStacks = useStoreState((store) => store.cardStacks);
+  // Selected text, links and files can be dragged too, and there are no cards to show for those.
+  if (!isDragging || itemType !== ItemTypes.CARD) {
+    return null;
+  }
+
   let cards = [item];
 
-  if (item && dragMultiple) {
+  if (dragMultiple) {
     const [stack, index] = findStack(cardStacks, item.id);
     cards = stack.cards.slice(index).map((card) => cardMap[card]); // Cards from index to the end (may just be one).
   }
 
-  if (!isDragging) {
-    return null;
-  }
-
   return (
     <div className="layerStyles">
-      <div style={getItemStyles(initialOffset, currentOffset)}>{renderItems(cards, itemType)}</div>
+      <div style={getItemStyles(initialOffset, currentOffset)}>
+        <DragPreview cards={cards} />
+      </div>
     </div>
   );
 };

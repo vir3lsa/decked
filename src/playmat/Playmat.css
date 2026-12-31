@@ -82,6 +82,9 @@ html {
   height: 100%;
   padding: 10px;
   box-sizing: border-box;
+  /* Dragging selected text across the cards gets in the way of dragging the cards themselves. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #storybook-root {

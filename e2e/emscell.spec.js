@@ -155,6 +155,20 @@ for (const [description, target] of Object.entries(rejectedDrops)) {
   });
 }
 
+// Dragging a card that can't be moved drags any selected text instead.
+test("can't select anything that would get dragged along with a card", async ({ page }) => {
+  const board = await deal(page);
+
+  await page.keyboard.press("ControlOrMeta+a");
+  expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
+
+  // A buried card. The page fixture fails the test if this causes an error.
+  await drag(page, board[COL].cards[0], { x: 1300, y: 800 });
+  await page.waitForTimeout(200);
+  expect(await takeSlides(page)).toEqual([]);
+  expect(contents(await readBoard(page))).toEqual(contents(board));
+});
+
 test("doesn't lock up when a card is released exactly where it came from", async ({ page }) => {
   const board = await deal(page);
   const card = top(board[COL + 1]);

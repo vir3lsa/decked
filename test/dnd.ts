@@ -1,9 +1,10 @@
 import { act, fireEvent } from "@testing-library/react";
 
-const createDataTransfer = () => ({
+export const createDataTransfer = (types: string[] = []) => ({
   dropEffect: "none",
   effectAllowed: "all",
-  types: [],
+  types,
+  files: [],
   setData: () => {},
   getData: () => "",
   setDragImage: () => {}
@@ -15,8 +16,9 @@ interface Point {
 }
 
 // Drags an element using the same native events that the HTML5 backend listens for in a browser.
-export function startDrag(source: Element, from: Point = { x: 0, y: 0 }) {
-  const dataTransfer = createDataTransfer();
+// Cards have no data types of their own. Give some to drag something the browser knows about, such as selected text.
+export function startDrag(source: Element, from: Point = { x: 0, y: 0 }, types: string[] = []) {
+  const dataTransfer = createDataTransfer(types);
   // jsdom has no DragEvent, and a plain Event would have no coordinates, so build the events from MouseEvent.
   const fire = (type: string, target: Element, point: Point) => {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: point.x, clientY: point.y });
