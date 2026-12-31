@@ -71,6 +71,20 @@
     },
     "fork-ts-checker-webpack-plugin": {
       "minimatch": "^11.0.28"
+    },
+    "parse5": "^8.1.1",
+    "@jest/reporters": {
+      "glob": "^15.0.20"
+    },
+    "jest-config": {
+      "glob": "^15.0.20"
+    },
+    "jest-runtime": {
+      "glob": "^15.0.20"
+    },
+    "test-exclude": {
+      "glob": "^15.0.20",
+      "minimatch": "^11.0.31"
     }
   }
 }
