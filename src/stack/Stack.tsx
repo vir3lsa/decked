@@ -70,9 +70,7 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
       accept: ItemTypes.CARD,
       // The dragged card makes the move once it knows where it was dropped.
       drop: (_, monitor): DropResult => ({ toStack: name, offset: monitor.getSourceClientOffset() }),
-      canDrop: (card) => {
-        return canDrop ? canDropFunc(cards, cardStacks, name, card as ICard) : true;
-      },
+      canDrop: (card) => canDropFunc(cards, cardStacks, name, card as ICard),
       collect: (monitor) => ({
         isDropTarget: monitor.isOver() && monitor.canDrop(),
       }),
@@ -96,18 +94,11 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
               top={`${index * SPREAD_FACTOR}px`}
               stack={name}
               isDropTarget={isDropTarget && index === cardsInStack.length - 1}
-              canDrag={(card) => {
-                return canDrag ? canDragFunc(cards, cardStacks, name, card) : true;
-              }}
+              canDrag={(card) => canDragFunc(cards, cardStacks, name, card)}
             />
           ))
         ) : topCard ? (
-          <Card
-            id={topCard}
-            top="0px"
-            stack={name}
-            canDrag={(card) => (canDrag ? canDragFunc(cards, cardStacks, name, card) : true)}
-          />
+          <Card id={topCard} top="0px" stack={name} canDrag={(card) => canDragFunc(cards, cardStacks, name, card)} />
         ) : undefined}
       </div>
     </div>

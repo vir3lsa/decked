@@ -1,4 +1,4 @@
-// Emits lib/ as CommonJS. Stories are type-checked by tsconfig.json but not emitted.
+// Emits lib/ as CommonJS. Stories and tests are type-checked by tsconfig.json but not emitted.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -6,5 +6,5 @@
     "rootDir": "./src",
     "moduleResolution": "bundler"
   },
-  "exclude": ["./src/**/*.stories.tsx"]
+  "exclude": ["./src/**/*.stories.tsx", "./src/**/*.test.tsx", "./test/**/*"]
 }

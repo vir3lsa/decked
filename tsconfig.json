@@ -11,9 +11,10 @@
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
     "lib": ["ES2017", "DOM"],
+    "types": ["jest"],
     "esModuleInterop": true,
     "strict": true,
     "noEmitOnError": false
   },
-  "include": ["./src/**/*", "./assets/**/*"]
+  "include": ["./src/**/*", "./assets/**/*", "./test/**/*"]
 }
