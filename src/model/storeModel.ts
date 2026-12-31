@@ -29,6 +29,8 @@ export interface StoreModel {
   cardStacks: CardStacks;
   initialCardStacks: CardStacks;
   setupHasRun: boolean;
+  // Goes up with each new game, so that work left over from an earlier one can be recognised.
+  gameNumber: number;
   isWin?: IsWin;
   win: boolean;
   history: Move[];
@@ -106,6 +108,7 @@ const initialState = () => ({
   cardStacks: {},
   initialCardStacks: {},
   setupHasRun: false,
+  gameNumber: 0,
   win: false,
   history: [],
   compareMoveStacks: () => 0,
@@ -168,11 +171,20 @@ export const store = createStore<StoreModel>({
           actions.setWin(true);
         }
 
+        // A new game may be started before these run, in which case they mustn't touch it.
+        const isSameGame = () => helpers.getState().gameNumber === state.gameNumber;
+
         setTimeout(() => {
-          actions.setSlide({ animating: true, slidingCards: [], slidingToStack: undefined });
+          if (isSameGame()) {
+            actions.setSlide({ animating: true, slidingCards: [], slidingToStack: undefined });
+          }
         });
 
         setTimeout(() => {
+          if (!isSameGame()) {
+            return;
+          }
+
           const anotherMove = state.onMove?.(
             helpers.getState().cards,
             helpers.getState().cardStacks,
@@ -356,6 +368,16 @@ export const store = createStore<StoreModel>({
     state.history = [];
     state.setupHasRun = false;
     state.win = false;
+    state.gameNumber += 1;
+
+    // Cancel any slide that's in progress. Its cards have already been put back.
+    state.animating = false;
+    state.slidingCards = [];
+    state.slidingToStack = undefined;
+    state.slideType = undefined;
+    state.slideFrom = undefined;
+    state.onSlideStart = undefined;
+    state.onSlideEnd = undefined;
   }),
   recordPosition: action((state, payload) => {
     const card = state.cards[payload.id];

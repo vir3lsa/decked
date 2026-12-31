@@ -237,15 +237,65 @@ describe("Playmat", () => {
       expect(button("UNDO (Z/U)")).toBeDisabled();
     });
 
-    // Known bug: the slide that was under way still finishes, adding its card to the new game.
-    it.failing("doesn't duplicate a card that's sliding", () => {
+    const expectNewGame = () => {
+      expect(stackContents("deck")).toHaveLength(51);
+      expect(stackContents("first")).toEqual(["KC"]);
+      expect(stackContents("second")).toEqual([]);
+      expect(store.getState().animating).toBe(false);
+      expect(button("UNDO (Z/U)")).toBeDisabled();
+    };
+
+    it("cancels a card that's sliding", () => {
       const { topCard } = renderPlaymat({ setup: dealOne });
       fireEvent.click(topCard(1));
+      expect(slidingElement()).not.toBeNull();
+
+      newGame();
+
+      expect(slidingElement()).toBeNull();
+      expect(topCard(1).firstElementChild).toHaveStyle({ opacity: "1" });
+      finishSlides();
+      expectNewGame();
+    });
+
+    it("cancels a card that's sliding home after a rejected drop", () => {
+      const { container, topCard } = renderPlaymat({ setup: dealOne });
+      startDrag(topCard(1)).drop(container.querySelector(".page") as Element, { x: 700, y: 500 });
+      expect(slidingElement()).not.toBeNull();
+
+      newGame();
+
+      expect(slidingElement()).toBeNull();
+      finishSlides();
+      expectNewGame();
+    });
+
+    // Once a slide has finished, there's a short wait before the game is told about the move.
+    it("cancels a move that has finished sliding but isn't over", () => {
+      const onMove = jest.fn(() => false);
+      const { topCard } = renderPlaymat({ setup: dealOne, onMove });
+      fireEvent.click(topCard(1));
+      endTransition();
 
       newGame();
       finishSlides();
 
-      expect(["deck", "first", "second"].reduce((total, name) => total + stackContents(name).length, 0)).toBe(52);
+      expect(onMove).not.toHaveBeenCalled();
+      expectNewGame();
+      expect(topCard(1)).toHaveClass("draggable");
+    });
+
+    it("lets cards be moved after cancelling a slide", () => {
+      const onMove = jest.fn(() => false);
+      const { topCard } = renderPlaymat({ setup: dealOne, onMove });
+      fireEvent.click(topCard(1));
+      newGame();
+
+      clickCard(topCard(1));
+
+      expect(stackContents("first")).toEqual([]);
+      expect(stackContents("deck")).toHaveLength(52);
+      expect(onMove).toHaveBeenCalledTimes(1);
     });
   });
 
