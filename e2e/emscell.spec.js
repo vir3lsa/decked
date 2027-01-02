@@ -1,4 +1,4 @@
-const { test, expect, takeSlides, drag, expectSlide } = require("./helpers");
+const { test, expect, takeSlides, boxOf, drag, expectNear, expectSlide } = require("./helpers");
 const { positionMap } = require("../src/card/common");
 const { SPREAD_FACTOR } = require("../src/common/constants");
 
@@ -61,6 +61,7 @@ async function readBoard(page) {
       return {
         x: empty.left,
         y: empty.top,
+        scale: empty.width / stack.querySelector(".empty").offsetWidth,
         cards: [...stack.querySelectorAll(".card")].map((card) => {
           const rect = card.getBoundingClientRect();
           return { image: card.style.backgroundPosition, x: rect.left, y: rect.top, opacity: card.style.opacity };
@@ -93,7 +94,7 @@ const top = (stack) => stack.cards[stack.cards.length - 1];
 const contents = (board) => board.map((stack) => stack.cards.map((card) => `${card.rank} of ${card.suit}`));
 const fits = (card, onto) => card.red !== onto.red && onto.rank === card.rank + 1;
 const over = (stack) => ({ x: (top(stack) ?? stack).x + 70, y: (top(stack) ?? stack).y + 90 });
-const nextPlace = (column) => ({ x: column.x, y: column.y + column.cards.length * SPREAD_FACTOR });
+const nextPlace = (column) => ({ x: column.x, y: column.y + column.cards.length * SPREAD_FACTOR * column.scale });
 const undoButton = (page) => page.getByRole("button", { name: "UNDO (Z/U)" });
 
 test("slides a dropped card to a free cell, and the move can be undone", async ({ page }) => {
@@ -169,18 +170,27 @@ test("can't select anything that would get dragged along with a card", async ({ 
   expect(contents(await readBoard(page))).toEqual(contents(board));
 });
 
-test("doesn't lock up when a card is released exactly where it came from", async ({ page }) => {
-  const board = await deal(page);
-  const card = top(board[COL + 1]);
+// Emscell scales itself to the height of the window. Cards rise by 10px when hovered over, which comes to a whole number
+// of pixels at these heights, so the pointer can put one back exactly where it was.
+for (const [scale, height] of [
+  [0.7, 650],
+  [1, 970],
+  [1.3, 1300]
+]) {
+  test(`doesn't lock up when a card is released where it came from, at scale ${scale}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1700, height });
+    const board = await deal(page);
+    const card = top(board[COL + 1]);
 
-  await drag(page, card, (grab, hovered) => ({ x: grab.x + card.x - hovered.x, y: grab.y + card.y - hovered.y }));
-  await page.waitForTimeout(500);
-  expect(await takeSlides(page), "there's nowhere to slide").toEqual([]);
+    await drag(page, card, (grab, hovered) => ({ x: grab.x + card.x - hovered.x, y: grab.y + card.y - hovered.y }));
+    await page.waitForTimeout(500);
+    expect(await takeSlides(page), "there's nowhere to slide").toEqual([]);
 
-  await page.mouse.click(card.x + 40, card.y + 60);
-  await finishSlides(page);
-  expect(contents(await readBoard(page))).not.toEqual(contents(board));
-});
+    await page.mouse.click(card.x + 40, card.y + 60 * scale);
+    await finishSlides(page);
+    expect(contents(await readBoard(page))).not.toEqual(contents(board));
+  });
+}
 
 test("slides cards between columns, singly and as a sequence", async ({ page }) => {
   // A card that can go on a second card, which can then go on a third.
@@ -260,10 +270,58 @@ test("slides from the right place on a scrolled page", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 450 });
   await deal(page);
   await page.evaluate(() => window.scrollTo(0, 150));
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(0);
   const card = top((await readBoard(page))[COL + 1]);
 
-  const from = await drag(page, card, { x: 1300, y: 200 });
+  const from = await drag(page, card, { x: 1300, y: 200 }, async (held) => {
+    expectNear(await boxOf(page.locator(".layerStyles .card")), held, "preview stays under the pointer");
+  });
   const [slide] = await finishSlides(page);
 
-  expectSlide(slide, { from, to: { x: card.x, y: card.y + 150 } });
+  expectSlide(slide, { from, to: { x: card.x, y: card.y + scrolled } });
 });
+
+test("slides to the right place after the window is resized", async ({ page }) => {
+  await deal(page);
+  await page.setViewportSize({ width: 1400, height: 700 });
+  await page.waitForTimeout(300);
+  const board = await readBoard(page);
+
+  const from = await drag(page, top(board[COL]), over(board[SPACE]));
+  const [slide] = await finishSlides(page);
+
+  expectSlide(slide, { from, to: board[SPACE] });
+});
+
+test("works when the playmat isn't at the top left of the page", async ({ page }) => {
+  await page.route(/\?seed=/, async (route) => {
+    const response = await route.fetch();
+    const style = "<style>#container { padding: 100px 0 0 100px; box-sizing: border-box; }</style>";
+    await route.fulfill({ response, body: (await response.text()).replace("</head>", `${style}</head>`) });
+  });
+  const board = await deal(page);
+
+  const from = await drag(page, top(board[COL]), over(board[SPACE]), async (held) => {
+    expectNear(await boxOf(page.locator(".layerStyles .card")), held, "preview stays under the pointer");
+  });
+  const [slide] = await finishSlides(page);
+
+  expectSlide(slide, { from, to: board[SPACE] });
+});
+
+for (const [width, height] of [
+  [1700, 1300],
+  [1400, 900],
+  [1400, 650]
+]) {
+  test(`fills a ${width}x${height} window without scrolling sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await deal(page);
+
+    const area = await page.locator(".page").boundingBox();
+    expect(Math.abs(area.width - width), `width of ${area.width}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(area.height - height), `height of ${area.height}`).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

@@ -33,7 +33,6 @@ const PlaymatInner: FunctionComponent<Props> = ({
   onMove,
   onUndo,
   compareMoveStacks,
-  scale = 1,
   dragMultiple,
   children,
 }) => {
@@ -58,7 +57,6 @@ const PlaymatInner: FunctionComponent<Props> = ({
   const setDragMultiple = useStoreActions((store) => store.setDragMultiple);
   const recordInitialCardStacks = useStoreActions((store) => store.recordInitialCardStacks);
   const resetToInitialState = useStoreActions((store) => store.resetToInitialState);
-  const setScale = useStoreActions((store) => store.setScale);
 
   const [confirmationDisplayed, setConfirmationDisplayed] = useState(false);
   const [mainCongratulation, setMainCongratulation] = useState<string>();
@@ -78,10 +76,6 @@ const PlaymatInner: FunctionComponent<Props> = ({
     }),
     [],
   );
-
-  useEffect(() => {
-    setScale(scale);
-  }, [scale]);
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
@@ -197,23 +191,27 @@ const PlaymatInner: FunctionComponent<Props> = ({
 };
 
 const Playmat: FunctionComponent<Props> = ({ dragMultiple, children, scale = 1, ...innerArgs }) => {
+  // Transforms don't affect layout, so size the box such that it fills its parent once it has been scaled.
   const style: CSSProperties = {
+    width: `${100 / scale}%`,
+    height: `${100 / scale}%`,
     transformOrigin: "0 0",
     transform: `scale(${scale})`,
   };
 
   return (
-    <div style={style}>
-      <StoreProvider store={store}>
-        <DndProvider backend={HTML5Backend}>
-          <PlaymatInner scale={scale} dragMultiple={dragMultiple} {...innerArgs}>
+    <StoreProvider store={store}>
+      <DndProvider backend={HTML5Backend}>
+        <div style={style} data-scale={scale}>
+          <PlaymatInner dragMultiple={dragMultiple} {...innerArgs}>
             {children}
           </PlaymatInner>
-          <DragLayer dragMultiple={dragMultiple} />
           <AnimationLayer />
-        </DndProvider>
-      </StoreProvider>
-    </div>
+        </div>
+        {/* Fixed to the viewport, which it couldn't be from inside of a transformed element. */}
+        <DragLayer dragMultiple={dragMultiple} scale={scale} />
+      </DndProvider>
+    </StoreProvider>
   );
 };
 

@@ -6,6 +6,7 @@ import { useDrop } from "react-dnd";
 import ItemTypes from "../dnd";
 import "./Stack.css";
 import { SPREAD_FACTOR } from "../common/constants";
+import { toPlaymatPosition } from "../common/toPlaymatPosition";
 
 interface Props {
   name: string;
@@ -56,7 +57,7 @@ const Stack: FunctionComponent<Props> = ({ name, initialContents, spread = false
           name,
           cards: cards.map((card) => card.id),
           canDrop: canDropFunc,
-          position: { x: rect.left, y: rect.top },
+          position: toPlaymatPosition(animationRef.current, { x: rect.left, y: rect.top }),
           spread,
         },
         cards,

@@ -7,13 +7,13 @@ import { store } from "../model/storeModel";
 import Stack from "../stack";
 import DragLayer from "./DragLayer";
 
-const renderLayer = (dragMultiple?: boolean) => {
+const renderLayer = (dragMultiple?: boolean, scale?: number) => {
   addStack("column", [card("KH"), card("QS"), card("JD")], { spread: true });
 
   const { container } = renderWithProviders(
     <>
       <Stack name="column" spread />
-      <DragLayer dragMultiple={dragMultiple} />
+      <DragLayer dragMultiple={dragMultiple} scale={scale} />
     </>
   );
 
@@ -77,7 +77,17 @@ describe("DragLayer", () => {
 
     drag.over(document.body, { x: 160, y: 90 });
 
-    expect(preview()?.style.transform).toBe("translate(150px, 80px)");
+    expect(preview()?.style.transform).toBe("translate(150px, 80px) scale(1)");
+  });
+
+  it("scales the cards without scaling the distance they've moved", () => {
+    jest.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 50, 100, 150));
+    const [king] = renderLayer(true, 0.5);
+    const drag = startDrag(king, { x: 110, y: 60 });
+
+    drag.over(document.body, { x: 160, y: 90 });
+
+    expect(preview()?.style.transform).toBe("translate(150px, 80px) scale(0.5)");
   });
 
   it("goes away when the drag ends", () => {

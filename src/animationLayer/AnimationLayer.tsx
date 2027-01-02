@@ -17,7 +17,6 @@ const AnimationLayer: FunctionComponent = () => {
   const slidingToStack = useStoreState((state) => state.slidingToStack);
   const slideType = useStoreState((state) => state.slideType);
   const slideFrom = useStoreState((state) => state.slideFrom);
-  const scale = useStoreState((state) => state.scale);
   const onSlideStart = useStoreState((state) => state.onSlideStart);
   const onSlideEnd = useStoreState((state) => state.onSlideEnd);
   const [style, setStyle] = useState<CSSProperties>({});
@@ -45,7 +44,7 @@ const AnimationLayer: FunctionComponent = () => {
 
   useLayoutEffect(() => {
     if (slidingCards.length) {
-      const target = slidingToStack ? getSlideTarget(slidingToStack, slidingCards[0].id, scale) : start;
+      const target = slidingToStack ? getSlideTarget(slidingToStack, slidingCards[0].id) : start;
 
       // Make the browser compute the starting style before we change it. Without this the two styles can be applied
       // together, in which case nothing transitions, onTransitionEnd never fires and the game locks up.

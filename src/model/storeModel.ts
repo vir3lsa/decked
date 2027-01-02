@@ -31,7 +31,6 @@ export interface StoreModel {
   setupHasRun: boolean;
   // Goes up with each new game, so that work left over from an earlier one can be recognised.
   gameNumber: number;
-  scale: number;
   isWin?: IsWin;
   win: boolean;
   history: Move[];
@@ -69,7 +68,6 @@ export interface StoreModel {
   setSlide: Action<StoreModel, SlidePayload>;
   setOnSlideEnd: Action<StoreModel, VoidCallback>;
   setAnimating: Action<StoreModel, boolean>;
-  setScale: Action<StoreModel, number>;
   clearStore: Action<StoreModel>;
 }
 
@@ -97,11 +95,11 @@ export const findStack = (cardStacks: CardStacks, cardId: string): [IStack, numb
 };
 
 // Where a sliding card ends up: its own place if it's already in the stack, otherwise the next free one.
-export const getSlideTarget = (stack: IStack, cardId: string, scale: number): Position => {
+export const getSlideTarget = (stack: IStack, cardId: string): Position => {
   const indexOfCard = stack.cards.indexOf(cardId);
   const index = indexOfCard > -1 ? indexOfCard : stack.cards.length;
 
-  return { x: stack.position.x / scale, y: stack.position.y / scale + (stack.spread ? index * SPREAD_FACTOR : 0) };
+  return { x: stack.position.x, y: stack.position.y + (stack.spread ? index * SPREAD_FACTOR : 0) };
 };
 
 // A function so that every reset gets fresh objects.
@@ -111,7 +109,6 @@ const initialState = () => ({
   initialCardStacks: {},
   setupHasRun: false,
   gameNumber: 0,
-  scale: 1,
   win: false,
   history: [],
   compareMoveStacks: () => 0,
@@ -295,9 +292,10 @@ export const store = createStore<StoreModel>({
     const isMove = !!toStack && toStack !== fromStack.name;
     const destination = isMove ? state.cardStacks[toStack] : fromStack;
     const move = () => actions.moveCardThunk({ cards, toStack: destination.name });
-    const target = getSlideTarget(destination, cardId, state.scale);
+    const target = getSlideTarget(destination, cardId);
 
-    if (from.x === target.x && from.y === target.y) {
+    // Scaling leaves positions slightly inexact, so anything within half a pixel is the same place.
+    if (Math.abs(from.x - target.x) < 0.5 && Math.abs(from.y - target.y) < 0.5) {
       // There's nowhere to slide, and without a transition onSlideEnd would never be called.
       if (isMove) {
         move();
@@ -409,9 +407,6 @@ export const store = createStore<StoreModel>({
   }),
   setWin: action((state, win) => {
     state.win = win;
-  }),
-  setScale: action((state, scale) => {
-    state.scale = scale;
   }),
   // Forgets everything about the current game, including the callbacks registered by the Playmat.
   clearStore: action((state) => {

@@ -7,6 +7,7 @@ import "./DragLayer.css";
 
 interface Props {
   dragMultiple?: boolean;
+  scale?: number;
 }
 
 function getItemStyles(initialOffset: XYCoord | null, currentOffset: XYCoord | null, scale: number) {
@@ -17,15 +18,17 @@ function getItemStyles(initialOffset: XYCoord | null, currentOffset: XYCoord | n
   }
 
   const { x, y } = currentOffset;
-  const transform = `translate(${x / scale}px, ${y / scale}px)`;
+  // The layer is outside of the scaled Playmat, so the offset is used as it is and only the cards are scaled.
+  const transform = `translate(${x}px, ${y}px) scale(${scale})`;
 
   return {
+    transformOrigin: "0 0",
     transform,
     WebkitTransform: transform,
   };
 }
 
-const DragLayer: FunctionComponent<Props> = ({ dragMultiple = true }) => {
+const DragLayer: FunctionComponent<Props> = ({ dragMultiple = true, scale = 1 }) => {
   const { itemType, isDragging, item, initialOffset, currentOffset } = useDragLayer((monitor) => ({
     item: monitor.getItem(),
     itemType: monitor.getItemType(),
@@ -34,7 +37,6 @@ const DragLayer: FunctionComponent<Props> = ({ dragMultiple = true }) => {
     isDragging: monitor.isDragging()
   }));
 
-  const scale = useStoreState((store) => store.scale);
   const cardMap = useStoreState((store) => store.cards);
   const cardStacks = useStoreState((store) => store.cardStacks);
   // Selected text, links and files can be dragged too, and there are no cards to show for those.
