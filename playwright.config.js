@@ -14,7 +14,7 @@ module.exports = defineConfig({
   reporter: "list",
   use: { trace: "retain-on-failure" },
   projects: [
-    { name: "emscell", testMatch: "emscell.spec.js", use: desktop(EMSCELL_URL) },
+    { name: "emscell", testMatch: ["emscell.spec.js", "scrollbar.spec.js"], use: desktop(EMSCELL_URL) },
     { name: "storybook", testMatch: "storybook.spec.js", use: desktop(STORYBOOK_URL) }
   ],
   // Servers are never reused, so that the tests can't run against an old build.

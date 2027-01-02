@@ -2,7 +2,7 @@ import React from "react";
 import Playmat from "../../../../lib/playmat";
 import Stack from "../../../../lib/stack";
 import "./Emscell.css";
-import { SPREAD_FACTOR, CARD_HEIGHT } from "../../../../lib/common/constants";
+import { SPREAD_FACTOR, CARD_HEIGHT, CARD_WIDTH } from "../../../../lib/common/constants";
 import useWindowDimensions from "./useWindowDimensions";
 
 const findStack = (cardStacks, cardId) => {
@@ -218,14 +218,24 @@ const compareMoveStacks = (stack1, stack2) => {
 const MIN_SCALE = 0.7;
 const MAX_SCALE = 1.3;
 
-const Emscell = () => {
-  const targetRows = 12;
+// The number of cards that should fit in a column without having to scroll.
+const TARGET_ROWS = 11.5;
 
-  // Height of top row, plus full card height, plus spread for additional cards
-  // (plus one extra SPREAD_FACTOR to approximately account for button bar)
-  const targetHeight = 250 + CARD_HEIGHT + SPREAD_FACTOR * targetRows;
-  const { height } = useWindowDimensions();
-  const scale = Math.min(Math.max(height / targetHeight, MIN_SCALE), MAX_SCALE);
+// The size of the board at a scale of 1. The gaps and margins are those in Emscell.css and the engine's Playmat.css.
+const PAGE_PADDING = 10;
+const BUTTON_BAR_HEIGHT = 48;
+const TOP_ROW_HEIGHT = 250;
+const STACK_GAP = 22;
+const SUITS_MARGIN = 50;
+// The top row is the widest, with four spaces and four suits.
+const BOARD_WIDTH = 8 * CARD_WIDTH + 6 * STACK_GAP + SUITS_MARGIN + 2 * PAGE_PADDING;
+const BOARD_HEIGHT =
+  BUTTON_BAR_HEIGHT + TOP_ROW_HEIGHT + CARD_HEIGHT + (TARGET_ROWS - 1) * SPREAD_FACTOR + 2 * PAGE_PADDING;
+
+const Emscell = () => {
+  const { width, height } = useWindowDimensions();
+  // As large as will fit both ways, within limits.
+  const scale = Math.max(Math.min(width / BOARD_WIDTH, height / BOARD_HEIGHT, MAX_SCALE), MIN_SCALE);
 
   return (
     <Playmat scale={scale} setup={setup} isWin={isWin} compareMoveStacks={compareMoveStacks} onMove={onMove}>

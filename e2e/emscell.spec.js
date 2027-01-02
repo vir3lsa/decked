@@ -1,6 +1,6 @@
 const { test, expect, takeSlides, boxOf, drag, expectNear, expectSlide } = require("./helpers");
 const { positionMap } = require("../src/card/common");
-const { SPREAD_FACTOR } = require("../src/common/constants");
+const { CARD_HEIGHT, SPREAD_FACTOR } = require("../src/common/constants");
 
 // Indices of the first of each kind of stack on the board.
 const SPACE = 0;
@@ -96,6 +96,21 @@ const fits = (card, onto) => card.red !== onto.red && onto.rank === card.rank + 
 const over = (stack) => ({ x: (top(stack) ?? stack).x + 70, y: (top(stack) ?? stack).y + 90 });
 const nextPlace = (column) => ({ x: column.x, y: column.y + column.cards.length * SPREAD_FACTOR * column.scale });
 const undoButton = (page) => page.getByRole("button", { name: "UNDO (Z/U)" });
+const playmatScale = async (page) => Number(await page.locator("[data-scale]").getAttribute("data-scale"));
+const pageWidths = (page) =>
+  page.evaluate(() => ({
+    window: window.innerWidth,
+    visible: document.documentElement.clientWidth,
+    scrollable: document.documentElement.scrollWidth
+  }));
+
+// Adds a stylesheet to the game's page before any of its scripts run.
+async function addStyle(page, css) {
+  await page.route(/\?seed=/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace("</head>", `<style>${css}</style></head>`) });
+  });
+}
 
 test("slides a dropped card to a free cell, and the move can be undone", async ({ page }) => {
   const board = await deal(page);
@@ -174,7 +189,7 @@ test("can't select anything that would get dragged along with a card", async ({ 
 // of pixels at these heights, so the pointer can put one back exactly where it was.
 for (const [scale, height] of [
   [0.7, 650],
-  [1, 970],
+  [1, 993],
   [1.3, 1300]
 ]) {
   test(`doesn't lock up when a card is released where it came from, at scale ${scale}`, async ({ page }) => {
@@ -295,11 +310,7 @@ test("slides to the right place after the window is resized", async ({ page }) =
 });
 
 test("works when the playmat isn't at the top left of the page", async ({ page }) => {
-  await page.route(/\?seed=/, async (route) => {
-    const response = await route.fetch();
-    const style = "<style>#container { padding: 100px 0 0 100px; box-sizing: border-box; }</style>";
-    await route.fulfill({ response, body: (await response.text()).replace("</head>", `${style}</head>`) });
-  });
+  await addStyle(page, "#container { padding: 100px 0 0 100px; box-sizing: border-box; }");
   const board = await deal(page);
 
   const from = await drag(page, top(board[COL]), over(board[SPACE]), async (held) => {
@@ -323,5 +334,42 @@ for (const [width, height] of [
     expect(Math.abs(area.width - width), `width of ${area.width}`).toBeLessThanOrEqual(1);
     expect(Math.abs(area.height - height), `height of ${area.height}`).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+// The board is 1226px wide at a scale of 1.
+for (const [width, height] of [
+  [900, 900],
+  [1000, 1300],
+  [1100, 900],
+  [1226, 993],
+  [1500, 1300]
+]) {
+  test(`shrinks to the width of a ${width}x${height} window`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await deal(page);
+
+    expect(await playmatScale(page)).toBeCloseTo(width / 1226, 3);
+    expect((await pageWidths(page)).scrollable).toBe(width);
+  });
+}
+
+test("doesn't shrink below 0.7, however narrow the window", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await deal(page);
+
+  expect(await playmatScale(page)).toBe(0.7);
+});
+
+for (const height of [800, 993, 1100]) {
+  test(`leaves room for a column of 12 cards in a window ${height}px high`, async ({ page }) => {
+    await page.setViewportSize({ width: 1700, height });
+    await deal(page);
+    const scale = await playmatScale(page);
+    const columnsTop = (await page.locator(".bottomRow").boundingBox()).y;
+
+    // The page's bottom padding is needed too, or it would scroll.
+    const bottom = columnsTop + (CARD_HEIGHT + 11 * SPREAD_FACTOR + 10) * scale;
+    expect(bottom).toBeLessThanOrEqual(height + 1);
   });
 }

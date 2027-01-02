@@ -1,3 +1,8 @@
+html {
+  /* Keeps the width, and so the scale, the same whether or not there's a vertical scrollbar. */
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: white;
 }

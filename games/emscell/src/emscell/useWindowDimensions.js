@@ -5,10 +5,10 @@
 import { useState, useEffect } from "react";
 
 function getWindowDimensions() {
-  const { innerWidth: width, innerHeight: height } = window;
   return {
-    width,
-    height,
+    // Unlike innerWidth, this leaves out any vertical scrollbar.
+    width: document.documentElement.clientWidth,
+    height: window.innerHeight,
   };
 }
 

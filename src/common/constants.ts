@@ -3,6 +3,7 @@ export const SLIDE_MILLIS = 200;
 export const SLIDE_FAST_MILLIS = 100;
 export const ON_MOVE_DELAY_MILLIS = 25;
 export const CARD_HEIGHT = 180;
+export const CARD_WIDTH = 128;
 
 export const mainCongratulations = [
   "Congratulations!",

@@ -66,6 +66,45 @@ const expectFreshDeal = () => {
 };
 
 describe("Emscell", () => {
+  describe("scaling", () => {
+    const originalHeight = window.innerHeight;
+    const scale = () => Number(container.querySelector("[data-scale]").dataset.scale);
+    // jsdom doesn't lay anything out, so say how big the window is.
+    const setWindowSize = (width, height) => {
+      jest.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(width);
+      window.innerHeight = height;
+    };
+
+    afterEach(() => {
+      window.innerHeight = originalHeight;
+    });
+
+    it.each([
+      ["the width is the limit", 1103.4, 1300, 0.9],
+      ["the height is the limit", 1700, 893.7, 0.9],
+      ["there's room to grow, but not past 1.3", 2500, 1500, 1.3],
+      ["the window is too narrow, but not below 0.7", 600, 900, 0.7],
+      ["the window is too short, but not below 0.7", 1700, 500, 0.7]
+    ])("fits the board to the window when %s", (_, width, height, expected) => {
+      setWindowSize(width, height);
+
+      deal();
+
+      expect(scale()).toBeCloseTo(expected);
+    });
+
+    it("changes when the window is resized", () => {
+      setWindowSize(1226, 993);
+      deal();
+      expect(scale()).toBe(1);
+
+      setWindowSize(981, 993);
+      fireEvent(window, new Event("resize"));
+
+      expect(scale()).toBeCloseTo(0.8);
+    });
+  });
+
   describe("the deal", () => {
     it("puts the whole deck into the columns", () => {
       deal();
