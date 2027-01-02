@@ -9,19 +9,19 @@ interface Props {
   dragMultiple?: boolean;
 }
 
-function getItemStyles(initialOffset: XYCoord | null, currentOffset: XYCoord | null) {
+function getItemStyles(initialOffset: XYCoord | null, currentOffset: XYCoord | null, scale: number) {
   if (!initialOffset || !currentOffset) {
     return {
-      display: "none"
+      display: "none",
     };
   }
 
   const { x, y } = currentOffset;
-  const transform = `translate(${x}px, ${y}px)`;
+  const transform = `translate(${x / scale}px, ${y / scale}px)`;
 
   return {
     transform,
-    WebkitTransform: transform
+    WebkitTransform: transform,
   };
 }
 
@@ -34,6 +34,7 @@ const DragLayer: FunctionComponent<Props> = ({ dragMultiple = true }) => {
     isDragging: monitor.isDragging()
   }));
 
+  const scale = useStoreState((store) => store.scale);
   const cardMap = useStoreState((store) => store.cards);
   const cardStacks = useStoreState((store) => store.cardStacks);
   // Selected text, links and files can be dragged too, and there are no cards to show for those.
@@ -50,7 +51,7 @@ const DragLayer: FunctionComponent<Props> = ({ dragMultiple = true }) => {
 
   return (
     <div className="layerStyles">
-      <div style={getItemStyles(initialOffset, currentOffset)}>
+      <div style={getItemStyles(initialOffset, currentOffset, scale)}>
         <DragPreview cards={cards} />
       </div>
     </div>

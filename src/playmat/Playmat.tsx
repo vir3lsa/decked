@@ -1,5 +1,5 @@
 import { StoreProvider, ThunkCreator } from "easy-peasy";
-import React, { FunctionComponent, ReactNode, Ref, useEffect, useState } from "react";
+import React, { CSSProperties, FunctionComponent, ReactNode, Ref, useEffect, useState } from "react";
 import { DndProvider, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import AnimationLayer from "../animationLayer";
@@ -22,6 +22,7 @@ interface Props {
   onMove?: OnMove;
   onUndo?: OnUndo;
   compareMoveStacks?: StackMoveComparator;
+  scale?: number;
   dragMultiple?: boolean;
   children?: ReactNode;
 }
@@ -32,12 +33,13 @@ const PlaymatInner: FunctionComponent<Props> = ({
   onMove,
   onUndo,
   compareMoveStacks,
+  scale = 1,
   dragMultiple,
-  children
+  children,
 }) => {
   const cardStacks = useStoreState(
     (store) => store.cardStacks,
-    (previous, next) => Object.keys(previous).length === Object.keys(next).length
+    (previous, next) => Object.keys(previous).length === Object.keys(next).length,
   );
   const setupHasRun = useStoreState((store) => store.setupHasRun);
   const storeIsWin = useStoreState((store) => store.isWin);
@@ -56,6 +58,7 @@ const PlaymatInner: FunctionComponent<Props> = ({
   const setDragMultiple = useStoreActions((store) => store.setDragMultiple);
   const recordInitialCardStacks = useStoreActions((store) => store.recordInitialCardStacks);
   const resetToInitialState = useStoreActions((store) => store.resetToInitialState);
+  const setScale = useStoreActions((store) => store.setScale);
 
   const [confirmationDisplayed, setConfirmationDisplayed] = useState(false);
   const [mainCongratulation, setMainCongratulation] = useState<string>();
@@ -71,10 +74,14 @@ const PlaymatInner: FunctionComponent<Props> = ({
       accept: ItemTypes.CARD,
       // Leave the result alone if a stack has already taken the card.
       drop: (_, monitor): DropResult | undefined =>
-        monitor.didDrop() ? undefined : { offset: monitor.getSourceClientOffset() }
+        monitor.didDrop() ? undefined : { offset: monitor.getSourceClientOffset() },
     }),
-    []
+    [],
   );
+
+  useEffect(() => {
+    setScale(scale);
+  }, [scale]);
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
@@ -189,17 +196,24 @@ const PlaymatInner: FunctionComponent<Props> = ({
   );
 };
 
-const Playmat: FunctionComponent<Props> = ({ dragMultiple, children, ...innerArgs }) => {
+const Playmat: FunctionComponent<Props> = ({ dragMultiple, children, scale = 1, ...innerArgs }) => {
+  const style: CSSProperties = {
+    transformOrigin: "0 0",
+    transform: `scale(${scale})`,
+  };
+
   return (
-    <StoreProvider store={store}>
-      <DndProvider backend={HTML5Backend}>
-        <PlaymatInner dragMultiple={dragMultiple} {...innerArgs}>
-          {children}
-        </PlaymatInner>
-        <DragLayer dragMultiple={dragMultiple} />
-        <AnimationLayer />
-      </DndProvider>
-    </StoreProvider>
+    <div style={style}>
+      <StoreProvider store={store}>
+        <DndProvider backend={HTML5Backend}>
+          <PlaymatInner scale={scale} dragMultiple={dragMultiple} {...innerArgs}>
+            {children}
+          </PlaymatInner>
+          <DragLayer dragMultiple={dragMultiple} />
+          <AnimationLayer />
+        </DndProvider>
+      </StoreProvider>
+    </div>
   );
 };
 

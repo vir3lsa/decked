@@ -1,4 +1,14 @@
-import React, { CSSProperties, FunctionComponent, memo, Ref, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  CSSProperties,
+  FunctionComponent,
+  memo,
+  Ref,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { DragSourceMonitor, useDrag } from "react-dnd";
 import { getEmptyImage } from "react-dnd-html5-backend";
 import deckImage from "../../assets/Macrovector/deck.jpg";
@@ -9,7 +19,7 @@ import { positionMap } from "./common";
 
 const cardStyle: CSSProperties = {
   backgroundImage: "",
-  backgroundPosition: ""
+  backgroundPosition: "",
 };
 
 interface Props {
@@ -26,6 +36,7 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
   const [style, setStyle] = useState(cardStyle);
   const [boxStyle, setBoxStyle] = useState<CSSProperties>({});
   const card = useStoreState((state) => state.cards[id]);
+  const scale = useStoreState((state) => state.scale);
   const animating = useStoreState((state) => state.animating);
   const isSliding = useStoreState((state) => state.slidingCards.includes(id));
   const clickMove = useStoreActions((store) => store.clickMove);
@@ -39,6 +50,9 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
     () => () => (canDrag ? canDrag(card) && !animating : !animating),
     [id, suit, rank, canDrag, animating],
   );
+
+  const scrolledScaledX = useCallback((x: number) => (x + window.scrollX) / scale, [scale]);
+  const scrolledScaledY = useCallback((y: number) => (y + window.scrollY) / scale, [scale]);
 
   const [{ isDragging }, dragRef, previewRef] = useDrag(
     () => ({
@@ -55,7 +69,7 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
           dropCard({
             cardId: id,
             toStack: result?.toStack,
-            from: { x: offset.x + window.scrollX, y: offset.y + window.scrollY }
+            from: { x: scrolledScaledX(offset.x), y: scrolledScaledY(offset.y) },
           });
         }
       },
@@ -82,7 +96,7 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
     if (canMove && !animating) {
       if (animationRef.current) {
         const rect = animationRef.current.getBoundingClientRect();
-        recordPosition({ id, position: { x: rect.left + window.scrollX, y: rect.top + window.scrollY } });
+        recordPosition({ id, position: { x: scrolledScaledX(rect.left), y: scrolledScaledY(rect.top) } });
       }
 
       clickMove(card.id);
@@ -108,7 +122,7 @@ const Card: FunctionComponent<Props> = ({ id, top, stack, isDropTarget, canDrag 
   useEffect(() => {
     if (animationRef.current) {
       const rect = animationRef.current.getBoundingClientRect();
-      recordPosition({ id, position: { x: rect.left + window.scrollX, y: rect.top + window.scrollY } });
+      recordPosition({ id, position: { x: scrolledScaledX(rect.left), y: scrolledScaledY(rect.top) } });
     }
   });
 

@@ -251,13 +251,13 @@ export const Emscell: Story = {
           slidingCards: [cardToMove.id],
           slidingToStack: destinationStack,
           slideType: "fast",
-          onSlideStart: () => moveCardThunk({ cards: [cardToMove!.id], toStack: destinationStack!.name })
+          onSlideStart: () => moveCardThunk({ cards: [cardToMove!.id], toStack: destinationStack!.name }),
         });
 
         return true;
       }
 
       return false;
-    }
-  }
+    },
+  },
 };

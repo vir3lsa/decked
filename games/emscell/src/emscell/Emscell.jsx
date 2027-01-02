@@ -2,6 +2,8 @@ import React from "react";
 import Playmat from "../../../../lib/playmat";
 import Stack from "../../../../lib/stack";
 import "./Emscell.css";
+import { SPREAD_FACTOR, CARD_HEIGHT } from "../../../../lib/common/constants";
+import useWindowDimensions from "./useWindowDimensions";
 
 const findStack = (cardStacks, cardId) => {
   let fromStack, fromIndex;
@@ -213,35 +215,48 @@ const compareMoveStacks = (stack1, stack2) => {
   return preferredMoveStacks.indexOf(stack1.name) - preferredMoveStacks.indexOf(stack2.name);
 };
 
-const Emscell = () => (
-  <Playmat setup={setup} isWin={isWin} compareMoveStacks={compareMoveStacks} onMove={onMove}>
-    <>
-      <div className="topRow">
-        <span className="spaces">
-          <Stack name="spaceA" canDrag={canDrag} canDrop={canDropOnSpace} initialContents="fullDeck" />
-          <Stack name="spaceB" canDrag={canDrag} canDrop={canDropOnSpace} />
-          <Stack name="spaceC" canDrag={canDrag} canDrop={canDropOnSpace} />
-          <Stack name="spaceD" canDrag={canDrag} canDrop={canDropOnSpace} />
-        </span>
-        <span className="suits">
-          <Stack name="suit1" canDrag={() => false} canDrop={canDropOnSuit} />
-          <Stack name="suit2" canDrag={() => false} canDrop={canDropOnSuit} />
-          <Stack name="suit3" canDrag={() => false} canDrop={canDropOnSuit} />
-          <Stack name="suit4" canDrag={() => false} canDrop={canDropOnSuit} />
-        </span>
-      </div>
-      <div className="bottomRow">
-        <Stack name="col1" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-        <Stack name="col2" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-        <Stack name="col3" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-        <Stack name="col4" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-        <Stack name="col5" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-        <Stack name="col6" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-        <Stack name="col7" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-        <Stack name="col8" spread canDrag={canDrag} canDrop={canDropOnSpread} />
-      </div>
-    </>
-  </Playmat>
-);
+const MIN_SCALE = 0.7;
+const MAX_SCALE = 1.3;
+
+const Emscell = () => {
+  const targetRows = 12;
+
+  // Height of top row, plus full card height, plus spread for additional cards
+  // (plus one extra SPREAD_FACTOR to approximately account for button bar)
+  const targetHeight = 250 + CARD_HEIGHT + SPREAD_FACTOR * targetRows;
+  const { height } = useWindowDimensions();
+  const scale = Math.min(Math.max(height / targetHeight, MIN_SCALE), MAX_SCALE);
+
+  return (
+    <Playmat scale={scale} setup={setup} isWin={isWin} compareMoveStacks={compareMoveStacks} onMove={onMove}>
+      <>
+        <div className="topRow">
+          <span className="spaces">
+            <Stack name="spaceA" canDrag={canDrag} canDrop={canDropOnSpace} initialContents="fullDeck" />
+            <Stack name="spaceB" canDrag={canDrag} canDrop={canDropOnSpace} />
+            <Stack name="spaceC" canDrag={canDrag} canDrop={canDropOnSpace} />
+            <Stack name="spaceD" canDrag={canDrag} canDrop={canDropOnSpace} />
+          </span>
+          <span className="suits">
+            <Stack name="suit1" canDrag={() => false} canDrop={canDropOnSuit} />
+            <Stack name="suit2" canDrag={() => false} canDrop={canDropOnSuit} />
+            <Stack name="suit3" canDrag={() => false} canDrop={canDropOnSuit} />
+            <Stack name="suit4" canDrag={() => false} canDrop={canDropOnSuit} />
+          </span>
+        </div>
+        <div className="bottomRow">
+          <Stack name="col1" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+          <Stack name="col2" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+          <Stack name="col3" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+          <Stack name="col4" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+          <Stack name="col5" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+          <Stack name="col6" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+          <Stack name="col7" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+          <Stack name="col8" spread canDrag={canDrag} canDrop={canDropOnSpread} />
+        </div>
+      </>
+    </Playmat>
+  );
+};
 
 export default Emscell;
